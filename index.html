@@ -631,6 +631,7 @@
       identity: null,
       currentQ: 0,
       answers: new Array(QUESTIONS.length).fill(null),
+      optionOrders: [],
       scriptUrl: CONFIG.APPS_SCRIPT_URL,
       records: []
     };
@@ -668,6 +669,15 @@
     // =========================================================================
     // RENDER: APPLICANT QUIZ
     // =========================================================================
+    function shuffleIndices(n) {
+      const arr = Array.from({ length: n }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
     function renderQuestion() {
       const q = QUESTIONS[state.currentQ];
       const total = QUESTIONS.length;
@@ -679,18 +689,20 @@
       const container = document.getElementById('optionsContainer');
       container.innerHTML = '';
       const letters = ['A', 'B', 'C', 'D'];
+      const order = state.optionOrders[state.currentQ] || q.options.map((_, i) => i);
 
-      q.options.forEach((opt, idx) => {
-        const isSelected = state.answers[state.currentQ] === idx;
+      order.forEach((origIdx, displayIdx) => {
+        const opt = q.options[origIdx];
+        const isSelected = state.answers[state.currentQ] === origIdx;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `option-card w-full text-left p-4 rounded-xl border border-slate-200 flex items-start gap-3 ${isSelected ? 'selected' : 'bg-white'}`;
         btn.innerHTML = `
-          <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${isSelected ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600'}">${letters[idx]}</span>
+          <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${isSelected ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600'}">${letters[displayIdx]}</span>
           <span class="text-sm text-slate-800 leading-relaxed">${opt}</span>
         `;
         btn.addEventListener('click', () => {
-          state.answers[state.currentQ] = idx;
+          state.answers[state.currentQ] = origIdx;
           renderQuestion();
         });
         container.appendChild(btn);
@@ -1085,6 +1097,9 @@
           prodi: document.getElementById('inpProdi').value.trim(),
           wa: document.getElementById('inpWa').value.trim()
         };
+        state.answers = new Array(QUESTIONS.length).fill(null);
+        state.optionOrders = QUESTIONS.map(q => shuffleIndices(q.options.length));
+        state.currentQ = 0;
         document.getElementById('stepIntro').classList.add('hidden');
         document.getElementById('stepQuiz').classList.remove('hidden');
         renderQuestion();
